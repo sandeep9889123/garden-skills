@@ -87,25 +87,83 @@ export function escapeHtml(value = "") {
   );
 }
 
-export function validatePresentation(value) {
+// Keep the visible provenance legible. Full record labels, excerpts, and claim
+// mappings travel in speaker notes, even when a scene references many records.
+export function provenanceSummary(scene, refs) {
+  const detail = refs.map((e) => `${e.kind}: ${e.label}`).join(" · ");
+  const claims = scene.claims?.length
+    ? `Claims: ${[...new Set(scene.claims.map((c) => c.kind))].join(", ")} · support unreviewed`
+    : "";
+  const full = [detail, claims].filter(Boolean).join(" · ");
+  if (!full) return "Draft · evidence pending";
+  if (full.length <= 145) return full;
+  const counts = ["source", "assumption", "target"]
+    .map((kind) => [kind, refs.filter((e) => e.kind === kind).length])
+    .filter(([, count]) => count)
+    .map(([kind, count]) => `${kind}: ${count}`)
+    .join(" · ");
+  return [counts, claims, "Details in notes"].filter(Boolean).join(" · ");
+}
+
+export function validatePresentation(value, { draft = false } = {}) {
   const errors = [];
   const object = (x) =>
     x !== null && typeof x === "object" && !Array.isArray(x);
   const text = (x, name, max, required = false) => {
-    if (typeof x !== "string" || x.length > max)
+    if (typeof x !== "string" || (!draft && x.length > max))
       errors.push(`${name} must be text of at most ${max} characters.`);
-    else if (required && !x.trim()) errors.push(`${name} must not be blank.`);
+    else if (!draft && required && !x.trim())
+      errors.push(`${name} must not be blank.`);
   };
   if (!object(value)) return ["Presentation must be a JSON object."];
   if (value.version !== 1) errors.push("version must be 1.");
   text(value.title, "title", 160, true);
   text(value.audience, "audience", 300, true);
   text(value.objective, "objective", 600, true);
+  if (value.sourceMaterial !== undefined)
+    text(value.sourceMaterial, "sourceMaterial", 30000);
   if (!Object.hasOwn(WORKFLOWS, value.workflow))
     errors.push("Unknown workflow.");
   if (!Object.hasOwn(THEMES, value.theme)) errors.push("Unknown theme.");
   if (value.sample !== undefined && typeof value.sample !== "boolean")
     errors.push("sample must be a boolean.");
+  if (value.assets !== undefined) {
+    if (!Array.isArray(value.assets) || value.assets.length > 12)
+      errors.push("assets must contain at most 12 images.");
+    else {
+      const assetIds = new Set();
+      let total = 0;
+      for (const [i, asset] of value.assets.entries()) {
+        if (!object(asset)) {
+          errors.push(`assets[${i}] must be an object.`);
+          continue;
+        }
+        text(asset.id, `assets[${i}].id`, 80, true);
+        text(asset.alt, `assets[${i}].alt`, 300, true);
+        if (assetIds.has(asset.id))
+          errors.push(`Duplicate asset id: ${asset.id}`);
+        assetIds.add(asset.id);
+        const data = asset.data;
+        if (
+          typeof data !== "string" ||
+          data.length > 1500000 ||
+          !/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(
+            data,
+          ) ||
+          !(
+            data.startsWith("data:image/png;base64,iVBORw0KGgo") ||
+            data.startsWith("data:image/jpeg;base64,/9j/")
+          )
+        )
+          errors.push(
+            `assets[${i}] must be an inline PNG or JPEG of at most 1.5 MB encoded.`,
+          );
+        if (typeof data === "string") total += data.length;
+      }
+      if (total > 5000000)
+        errors.push("Combined images exceed the 5 MB encoded limit.");
+    }
+  }
   if (!Array.isArray(value.evidence) || value.evidence.length > 100)
     errors.push("evidence must be an array of at most 100 records.");
   else {
@@ -147,12 +205,42 @@ export function validatePresentation(value) {
       text(s.eyebrow, `slides[${i}].eyebrow`, 80);
       text(s.body, `slides[${i}].body`, 2000);
       text(s.notes, `slides[${i}].notes`, 6000);
+      if (s.assetId !== undefined && s.assetId !== null)
+        text(s.assetId, `slides[${i}].assetId`, 80, true);
+      if (s.claims !== undefined) {
+        if (!Array.isArray(s.claims) || s.claims.length > 12)
+          errors.push(`Scene ${i + 1} supports at most 12 claims.`);
+        else {
+          const claimIds = new Set();
+          s.claims.forEach((c, j) => {
+            if (!object(c)) {
+              errors.push(`Scene ${i + 1}, claim ${j + 1} must be an object.`);
+              return;
+            }
+            text(c.id, `slides[${i}].claims[${j}].id`, 80, true);
+            text(c.text, `slides[${i}].claims[${j}].text`, 500, true);
+            if (claimIds.has(c.id))
+              errors.push(`Duplicate claim id in scene ${i + 1}.`);
+            claimIds.add(c.id);
+            if (!["fact", "assumption", "target"].includes(c.kind))
+              errors.push(`Unknown claim kind in scene ${i + 1}.`);
+            if (
+              !Array.isArray(c.evidenceIds) ||
+              c.evidenceIds.length > 20 ||
+              c.evidenceIds.some((id) => typeof id !== "string")
+            )
+              errors.push(`Invalid claim evidence in scene ${i + 1}.`);
+          });
+        }
+      }
       if (!LAYOUTS.includes(s.layout))
         errors.push(`Unknown layout on scene ${i + 1}.`);
       if (
         !Array.isArray(s.bullets) ||
-        s.bullets.length > 8 ||
-        s.bullets.some((x) => typeof x !== "string" || x.length > 500)
+        (!draft && s.bullets.length > 8) ||
+        s.bullets.some(
+          (x) => typeof x !== "string" || (!draft && x.length > 500),
+        )
       )
         errors.push(
           `Scene ${i + 1} needs at most 8 text bullets, each at most 500 characters.`,

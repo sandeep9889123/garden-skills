@@ -32,9 +32,12 @@ npm start
 node cli.mjs build examples/launch.json --out output/launch
 ```
 
-The included example is fictional. The studio has no model connection, telemetry,
-or hosted service. Use the authoring prompt with an existing AI tool and import the
-returned JSON. Keep user material private unless the user authorizes sending it.
+The included example is fictional. The studio supports optional user-configured
+AI drafting and single-scene proposals, a project library with version history, and
+local screenshots in both outputs. Review a proposal before applying it. Claim
+mappings and source-quote checks improve traceability while semantic support stays
+unreviewed. Keep user material private unless the user authorizes sending it.
+The copy/import authoring prompt remains available without a model connection.
 
 ---
 

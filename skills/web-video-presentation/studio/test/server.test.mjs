@@ -102,7 +102,7 @@ test("malformed JSON, incorrect content types, and oversized input fail clearly"
       await fetch(base + "/api/quality", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: " ".repeat(512 * 1024 + 1),
+        body: " ".repeat(8 * 1024 * 1024 + 1),
       })
     ).status,
     413,

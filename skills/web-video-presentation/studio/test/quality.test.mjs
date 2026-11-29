@@ -12,7 +12,7 @@ const copy = () => structuredClone(sample);
 test("fictional sample passes rules while retaining its disclosure and human-review limits", () => {
   const r = evaluate(sample);
   assert.equal(r.status, "ready-for-review");
-  assert.equal(r.checks.filter((c) => c.pass).length, 5);
+  assert.equal(r.checks.filter((c) => c.pass).length, 8);
   assert(r.issues.some((i) => i.code === "sample-content"));
   assert(r.limitations.some((x) => x.includes("accuracy")));
 });
@@ -39,7 +39,7 @@ test("numeric claims without any provenance are blocked", () => {
 test("a target remains a target in the rendered scene", () => {
   const s = copy();
   s.slides[0].evidenceIds = ["pilot"];
-  assert.match(renderScene(s), /<b>target:<\/b>/);
+  assert.match(renderScene(s), /target: Pilot learning goal/);
 });
 test("overfilled layouts block export", () => {
   const s = copy();
@@ -115,7 +115,7 @@ test("comparison reports check changes without claiming measured AI quality", ()
   const before = copy();
   before.slides[0].notes = "";
   const r = compare(before, sample);
-  assert.equal(r.ruleScoreDelta, 20);
+  assert.equal(r.ruleScoreDelta, 12);
   assert.equal(r.comparable, true);
   assert.match(r.caveat, /does not establish AI quality/);
   const other = copy();

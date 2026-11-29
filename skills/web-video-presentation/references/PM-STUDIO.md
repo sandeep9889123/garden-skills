@@ -24,6 +24,8 @@ Required top-level fields:
 | `theme` | `garden`, `midnight`, or `ink` |
 | `sample` | Optional boolean, true for fictional demonstration content |
 | `evidence` | Records with unique `id`, `label`, `kind`, `text`, `source` |
+| `sourceMaterial` | Optional original brief and excerpts for quote-traceability checks |
+| `assets` | Optional inline PNG/JPEG records with `id`, `alt`, `data` |
 | `slides` | 1–30 scenes with unique `id`, `layout`, `eyebrow`, `title`, `body`, `bullets`, `notes`, `evidenceIds` |
 
 Layouts: `cover`, `split`, `product`, `steps`, `evidence`, `closing`.
@@ -81,3 +83,29 @@ and voluntary repeat use separately. Keep failures in the report.
 
 For other Garden skills, reuse this evaluation approach with task-specific
 rubrics. This presentation evaluator does not evaluate images, retrieval, or video.
+
+## Studio v0.2 additions
+
+Scenes may include `claims` with unique `id`, exact visible `text`, `kind` (`fact`,
+`assumption`, `target`), and `evidenceIds`. A fact requires a source record.
+AI-authored numeric assertions must have explicit claim mappings. When
+`sourceMaterial` exists, source record text must be an exact excerpt after
+whitespace normalization. This detects invented quotations, not invalid inferences.
+Semantic support remains unreviewed. Include claim-only references in both outputs.
+
+A scene can refer to a local screenshot with `assetId`. PNG/JPEG uploads are limited
+to 1 MB per file, 1.5 MB encoded per asset, and 5 MB combined encoded assets.
+The total HTTP/import limit is 8 MB. External image URLs and SVG are rejected.
+The HTML embeds the image, and PowerPoint keeps it as a native picture. Screenshots
+are not sent to the AI provider. Inspect both outputs after attaching real images.
+
+Use the project library and checkpoint history for separate product stories. New
+drafts and imports create projects. Refinement and restores keep a checkpoint.
+Use the optional configured provider for draft generation or single-scene proposals,
+and review before applying. The model cannot silently change other scenes.
+The original copy/import prompt remains usable without a model configuration.
+
+For measured improvement, use `studio/benchmark.mjs` and the instructions in
+`studio/benchmarks/README.md`. Planning makes no provider requests. Execution
+requires an explicit call budget. Keep generated run data under ignored `output/`.
+Do not represent mock tests or synthetic fixtures as measured AI performance.

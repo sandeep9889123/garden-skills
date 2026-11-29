@@ -21,6 +21,9 @@ export function evaluate(spec) {
       limitations: ["Input did not pass structural validation."],
     };
   const evidence = new Map(spec.evidence.map((e) => [e.id, e]));
+  const assets = new Map((spec.assets || []).map((a) => [a.id, a]));
+  let claimCount = 0,
+    factsLinked = 0;
   let withReferences = 0;
   for (const s of spec.slides) {
     const words = [s.title, s.body, ...s.bullets]
@@ -63,7 +66,78 @@ export function evaluate(spec) {
         "Add speaker notes so the story works beyond the screen.",
         s.id,
       );
-    const refs = s.evidenceIds.map((id) => evidence.get(id)).filter(Boolean);
+    const refs = [
+      ...new Set([
+        ...s.evidenceIds,
+        ...(s.claims || []).flatMap((c) => c.evidenceIds),
+      ]),
+    ]
+      .map((id) => evidence.get(id))
+      .filter(Boolean);
+    if (spec.sourceMaterial !== undefined) {
+      const original = spec.sourceMaterial.replace(/\s+/g, " ").trim();
+      for (const source of refs.filter((e) => e.kind === "source"))
+        if (!original.includes(source.text.replace(/\s+/g, " ").trim()))
+          add(
+            "source-quote",
+            "error",
+            `Source record “${source.label}” is not an exact excerpt of the supplied source material. Repair the quote or add the original material.`,
+            s.id,
+          );
+    }
+    for (const claim of s.claims || []) {
+      claimCount++;
+      const claimRefs = claim.evidenceIds
+        .map((id) => evidence.get(id))
+        .filter(Boolean);
+      for (const id of claim.evidenceIds)
+        if (!evidence.has(id))
+          add(
+            "claim-reference",
+            "error",
+            `Claim “${claim.text}” refers to missing evidence: ${id}.`,
+            s.id,
+          );
+      if (claim.kind === "fact") {
+        if (!claimRefs.some((e) => e.kind === "source"))
+          add(
+            "unsupported-fact",
+            "error",
+            `Fact “${claim.text}” needs an actual source record. Assumptions and targets cannot support a fact.`,
+            s.id,
+          );
+        else factsLinked++;
+      }
+      if (
+        ![s.title, s.body, ...s.bullets]
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .includes(claim.text.replace(/\s+/g, " "))
+      )
+        add(
+          "claim-not-visible",
+          "warning",
+          `Claim “${claim.text}” is not an exact excerpt of the visible scene. Update its mapping.`,
+          s.id,
+        );
+    }
+    if (s.assetId && !assets.has(s.assetId))
+      add(
+        "missing-asset",
+        "error",
+        "The screenshot attached to this scene is missing.",
+        s.id,
+      );
+    if (
+      s.assetId &&
+      (words.length > 65 || s.body.length > 200 || s.bullets.length > 3)
+    )
+      add(
+        "visual-density",
+        "error",
+        "A screenshot scene supports 65 visible words, 200 body characters, and three bullets. Split the content.",
+        s.id,
+      );
     if (refs.length) withReferences++;
     if (!s.evidenceIds.length)
       add(
@@ -84,7 +158,10 @@ export function evaluate(spec) {
       /\b\d+(?:\.\d+)?\s*(?:%|percent|x\b|users?\b|customers?\b)/i.test(
         words.join(" "),
       ) &&
-      !refs.length
+      !refs.length &&
+      !(s.claims || []).some((c) =>
+        c.evidenceIds.some((id) => evidence.has(id)),
+      )
     )
       add(
         "numeric-claim",
@@ -92,6 +169,27 @@ export function evaluate(spec) {
         "A numeric claim needs a source or an explicit assumption/target label.",
         s.id,
       );
+    if (Array.isArray(s.claims)) {
+      const quantitative = [
+        ...words
+          .join(" ")
+          .matchAll(
+            /(?:[$€₹£]\s*\d[\d,.]*|\b\d+(?:\.\d+)?\s*(?:%|percent|users?\b|customers?\b|hours?\b|minutes?\b|days?\b))/gi,
+          ),
+      ].map((m) => m[0].replace(/\s+/g, " "));
+      if (
+        quantitative.some(
+          (value) =>
+            !s.claims.some((c) => c.text.replace(/\s+/g, " ").includes(value)),
+        )
+      )
+        add(
+          "unmapped-number",
+          "error",
+          "Map each quantitative assertion to an exact claim excerpt and label it as a fact, assumption, or target.",
+          s.id,
+        );
+    }
     if (/\b(TODO|TBD|PLACEHOLDER|lorem ipsum)\b/i.test(words.join(" ")))
       add(
         "placeholder",
@@ -136,6 +234,31 @@ export function evaluate(spec) {
       label: "No placeholder markers",
       pass: !issues.some((i) => i.code === "placeholder"),
     },
+    {
+      id: "claims",
+      label: "Facts linked to source records",
+      pass: !issues.some((i) =>
+        [
+          "unsupported-fact",
+          "claim-reference",
+          "claim-not-visible",
+          "numeric-claim",
+          "unmapped-number",
+        ].includes(i.code),
+      ),
+    },
+    {
+      id: "assets",
+      label: "Screenshots attached and within budget",
+      pass: !issues.some((i) =>
+        ["missing-asset", "visual-density"].includes(i.code),
+      ),
+    },
+    {
+      id: "source-quotes",
+      label: "Supplied source quotes traceable",
+      pass: !issues.some((i) => i.code === "source-quote"),
+    },
   ];
   return {
     status: issues.some((i) => i.severity === "error")
@@ -152,8 +275,13 @@ export function evaluate(spec) {
       referencedScenes: withReferences,
       totalScenes: spec.slides.length,
     },
+    claimCoverage: {
+      declaredClaims: claimCount,
+      factsWithSourceRecords: factsLinked,
+      semanticSupport: "unreviewed",
+    },
     limitations: [
-      "Rule score measures these five checks only.",
+      "Rule score measures observable checks only.",
       "Attached sources have not been checked for accuracy or support.",
       "Visual quality and usefulness require human review.",
     ],

@@ -1,5 +1,5 @@
 import PptxGenJS from "pptxgenjs";
-import { THEMES, assertPresentation } from "./model.mjs";
+import { THEMES, assertPresentation, provenanceSummary } from "./model.mjs";
 import { evaluate } from "./quality.mjs";
 
 export async function exportPptx(spec) {
@@ -35,8 +35,9 @@ export async function exportPptx(spec) {
   spec.slides.forEach((s, index) => {
     const slide = p.addSlide();
     slide.background = { color: color(t.background) };
-    const cards = ["product", "steps", "evidence"].includes(s.layout);
-    const cover = ["cover", "closing"].includes(s.layout);
+    const asset = (spec.assets || []).find((a) => a.id === s.assetId);
+    const cards = !asset && ["product", "steps", "evidence"].includes(s.layout);
+    const cover = !asset && ["cover", "closing"].includes(s.layout);
     text(
       slide,
       (s.eyebrow || spec.title).toUpperCase(),
@@ -57,7 +58,7 @@ export async function exportPptx(spec) {
       9,
       { align: "right", color: color(t.muted) },
     );
-    if (s.layout === "cover") {
+    if (s.layout === "cover" && !asset) {
       slide.addShape(p.ShapeType.ellipse, {
         x: 10.3,
         y: 2.5,
@@ -80,7 +81,7 @@ export async function exportPptx(spec) {
       s.title,
       0.67,
       cover ? 1.7 : 1.5,
-      s.layout === "cover" ? 9.3 : 11.9,
+      s.layout === "cover" && !asset ? 9.3 : 11.9,
       cover ? 2.35 : 1.15,
       cover ? 44 : 32,
       { fontFace: "Georgia" },
@@ -91,7 +92,7 @@ export async function exportPptx(spec) {
         s.body,
         0.7,
         cover ? 4.2 : 2.9,
-        s.layout === "split" ? 8.4 : 11.7,
+        asset ? 5.5 : s.layout === "split" ? 8.4 : 11.7,
         cover ? 1.05 : 0.95,
         17,
         { color: color(t.muted) },
@@ -136,13 +137,28 @@ export async function exportPptx(spec) {
         s.bullets.map((b) => `•  ${b}`).join("\n"),
         0.7,
         cover ? 5.3 : 4.1,
-        s.layout === "split" ? 8.3 : 11.7,
+        asset ? 5.5 : s.layout === "split" ? 8.3 : 11.7,
         cover ? 1.1 : 2.15,
         18,
         { paraSpaceAfterPt: 10 },
       );
     }
-    if (s.layout === "split") {
+    if (asset) {
+      slide.addImage({
+        data: asset.data,
+        x: 6.7,
+        y: 2.85,
+        w: 5.8,
+        h: 3.4,
+        sizing: { type: "contain", w: 5.8, h: 3.4 },
+        altText: asset.alt,
+      });
+      text(slide, asset.alt, 6.7, 6.4, 5.8, 0.25, 9, {
+        color: color(t.muted),
+        align: "center",
+      });
+    }
+    if (s.layout === "split" && !asset) {
       slide.addShape(p.ShapeType.rect, {
         x: 10,
         y: 2.9,
@@ -165,7 +181,11 @@ export async function exportPptx(spec) {
         color: color(t.muted),
       });
     }
-    const refs = spec.evidence.filter((e) => s.evidenceIds.includes(e.id));
+    const allRefs = new Set([
+      ...s.evidenceIds,
+      ...(s.claims || []).flatMap((c) => c.evidenceIds),
+    ]);
+    const refs = spec.evidence.filter((e) => allRefs.has(e.id));
     slide.addShape(p.ShapeType.line, {
       x: 0.67,
       y: 6.85,
@@ -173,17 +193,9 @@ export async function exportPptx(spec) {
       h: 0,
       line: { color: color(t.muted), width: 0.5, transparency: 65 },
     });
-    text(
-      slide,
-      refs.map((e) => `${e.kind}: ${e.label}`).join("  ·  ") ||
-        "Draft · evidence pending",
-      0.67,
-      7.02,
-      10.8,
-      0.2,
-      8,
-      { color: color(t.muted) },
-    );
+    text(slide, provenanceSummary(s, refs), 0.67, 7.02, 10.8, 0.2, 8, {
+      color: color(t.muted),
+    });
     text(
       slide,
       `${String(index + 1).padStart(2, "0")} / ${String(spec.slides.length).padStart(2, "0")}`,
@@ -199,6 +211,10 @@ export async function exportPptx(spec) {
         s.notes,
         "",
         "Evidence and provenance",
+        ...(s.claims || []).map(
+          (c) =>
+            `CLAIM (${c.kind}, support unreviewed): ${c.text}\nEvidence ids: ${c.evidenceIds.join(", ")}`,
+        ),
         ...refs.map(
           (e) =>
             `${e.kind.toUpperCase()}: ${e.label}\n${e.text}\nSource: ${e.source}`,

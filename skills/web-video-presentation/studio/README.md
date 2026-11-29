@@ -26,19 +26,28 @@ controls, and appropriate input/rate limits.
 ## What you can do
 
 - Start a product launch, stakeholder review, or feature walkthrough.
-- Edit scene content, layout, theme, and speaker notes.
+- Keep a library of projects, save checkpoints, and restore versions.
+- Edit and reorder scenes, attach screenshots, and write speaker notes.
 - Keep sources, assumptions, and targets distinct in an evidence library.
 - Preview scenes, present with arrow keys, and exit with Escape.
 - Export a self-contained interactive HTML file and a PowerPoint with editable
   native text/shapes. Speaker notes and provenance travel with both outputs.
 - Save/import the JSON specification and compare a saved baseline with revisions.
+- Draft or refine a single scene with an optional configured AI model.
+- Map individual claims to sources, assumptions, and targets.
 - Use a supplied authoring prompt with your existing AI tool, then import its JSON.
 
-There is no connected model, external API call, analytics, or remote account.
 The “new story” form creates a structured starter using the text you provide.
+Optional in-app AI drafting and scene refinement use a model configured on the local
+server. A proposal requires review and application. AI never runs on autosave.
+There is no analytics service or remote project account.
 The sample project is fictional and contains no customer findings or measured
-performance results. Stories persist in browser storage on the same local origin;
-download JSON for durable copies. Clearing browser storage removes local drafts.
+performance results. Projects persist in IndexedDB on the same local origin, with up to 25 checkpoints
+per project. A small recovery journal protects interrupted edits. Other-tab writes
+produce a conflict instead of silently overwriting the saved project. Download JSON
+for durable copies. Clearing browser storage removes the library.
+Unfinished JSON backups can be reopened for editing; exports still require
+complete, valid content.
 
 ## Command line
 
@@ -56,8 +65,11 @@ and authoring contract. Generated exports go into the ignored `output/` director
 
 ## Quality claims and limits
 
-Five inspectable rules cover valid structure, readable text budgets, attached
-evidence references, speaker notes, and placeholder markers. Error-level checks
+Eight inspectable rules cover structure, text budgets, scene references, speaker
+notes, placeholders, claim-to-source mappings, screenshots, and source quotes.
+Facts require source records. AI-authored quantitative assertions need claim
+mappings. When original source material is available, source records must quote it
+verbatim. These checks establish traceability, not semantic support. Error-level checks
 block exports. Rule scores do not verify factual accuracy, source support, visual
 taste, user preference, or hiring value. A source label is an author's annotation,
 not an independent verification result.
@@ -82,9 +94,10 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The browser smoke test covers editing and reload persistence, scene fit for the
-sample, presentation navigation, both downloads, offline HTML, evidence propagation,
-baseline comparison, mobile width, and export blocking. Set
+Browser tests cover editing and interrupted reloads, scene fit, navigation, both
+exports, offline HTML, evidence, comparisons, mobile layout, project switching,
+checkpoints, claim repair, screenshot uploads, AI proposals, and tab conflicts.
+Provider tests use mock responses and make no paid API requests. Set
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing Chromium installation.
 
 Tests generate temporary files in ignored `test-results/`. The root validation
@@ -92,3 +105,34 @@ workflow retains the original release checks and adds a separate Studio job.
 New forks have no release tags, so CI fetches published tags from the upstream
 repository to validate inherited download links. Set the GitHub repository
 variable `RELEASE_DOWNLOAD_REPOSITORY` if publishing releases from a new owner.
+
+## Optional model connection
+
+Copy `.env.example` to `.env.local`, set `AI_MODEL` and `AI_API_KEY`, then run:
+
+```bash
+node --env-file=.env.local server.mjs
+```
+
+The default endpoint is OpenAI Chat Completions. An operator may configure an
+HTTPS endpoint supporting the same strict JSON-schema contract through
+`AI_BASE_URL`. HTTP is permitted only on loopback for local providers. Model
+compatibility depends on that endpoint. Keys stay on the local server and are
+never returned to the browser. Do not paste keys into the source, project JSON,
+or an issue. `.env.local` is ignored by Git.
+
+The drafting dialog states what will be sent. Only an explicit generation or
+refinement action sends submitted text and evidence. Screenshots remain local.
+Requests have a timeout, an output-token cap, and no automatic retries. Cap input
+characters with `AI_MAX_INPUT_CHARACTERS`. Close the generating dialog to cancel. Provider charges depend on the selected
+model and account. No paid model calls were used for the automated validation.
+
+The JSON-schema integration follows the [official structured-output contract](https://developers.openai.com/api/docs/guides/structured-outputs).
+
+## Product and evaluation evidence
+
+See [product hypotheses](./PRODUCT-NOTES.md) for the observed gaps and the evidence
+still needed. See [paired benchmarks](./benchmarks/README.md) to plan a budgeted
+comparison and collect blinded content preferences. `npm run benchmark:plan` makes
+no provider requests. The included cases are synthetic and provide no adoption
+or measured quality-improvement result.

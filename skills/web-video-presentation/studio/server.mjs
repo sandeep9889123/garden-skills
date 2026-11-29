@@ -6,6 +6,7 @@ import { exportPptx } from "./lib/pptx.mjs";
 import { exportHtml } from "./lib/render.mjs";
 import { evaluate } from "./lib/quality.mjs";
 import { assertPresentation, slug } from "./lib/model.mjs";
+import { configuration, capabilities, draft, refine } from "./lib/ai.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const mime = {
@@ -14,7 +15,9 @@ const mime = {
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
 };
-export function createServer() {
+export function createServer(options = {}) {
+  const aiConfig = options.aiConfig || configuration();
+  let aiBusy = false;
   return http.createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "no-store");
@@ -32,11 +35,20 @@ export function createServer() {
     }
     try {
       const url = new URL(req.url, `http://${host}`);
+      if (req.method === "GET" && url.pathname === "/api/capabilities") {
+        res.writeHead(200, { "Content-Type": mime[".json"] });
+        res.end(JSON.stringify(capabilities(aiConfig)));
+        return;
+      }
       if (
         req.method === "POST" &&
-        ["/api/export/pptx", "/api/export/html", "/api/quality"].includes(
-          url.pathname,
-        )
+        [
+          "/api/export/pptx",
+          "/api/export/html",
+          "/api/quality",
+          "/api/ai/draft",
+          "/api/ai/refine",
+        ].includes(url.pathname)
       ) {
         if (
           !(req.headers["content-type"] || "").startsWith("application/json")
@@ -45,10 +57,11 @@ export function createServer() {
           res.end("Send application/json.");
           return;
         }
-        if (Number(req.headers["content-length"]) > 512 * 1024) {
+        const maxBody = 8 * 1024 * 1024;
+        if (Number(req.headers["content-length"]) > maxBody) {
           req.resume();
           res.writeHead(413);
-          res.end("Presentation exceeds the 512 KB limit.");
+          res.end("Presentation exceeds the 8 MB limit.");
           return;
         }
         const chunks = [];
@@ -57,7 +70,7 @@ export function createServer() {
         await new Promise((resolve, reject) => {
           req.on("data", (chunk) => {
             bytes += chunk.length;
-            if (bytes > 512 * 1024) tooLarge = true;
+            if (bytes > maxBody) tooLarge = true;
             else chunks.push(chunk);
           });
           req.on("end", resolve);
@@ -65,12 +78,43 @@ export function createServer() {
         });
         if (tooLarge) {
           res.writeHead(413);
-          res.end("Presentation exceeds the 512 KB limit.");
+          res.end("Presentation exceeds the 8 MB limit.");
           return;
         }
-        const spec = assertPresentation(
-          JSON.parse(Buffer.concat(chunks).toString("utf8")),
-        );
+        const input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        if (url.pathname.startsWith("/api/ai/")) {
+          if (aiBusy) {
+            res.writeHead(429, { "Content-Type": mime[".json"] });
+            res.end(
+              JSON.stringify({
+                error:
+                  "An AI request is already running. Wait for it to finish or cancel it.",
+              }),
+            );
+            return;
+          }
+          aiBusy = true;
+          const controller = new AbortController();
+          res.on("close", () => {
+            if (!res.writableEnded) controller.abort();
+          });
+          try {
+            const run = url.pathname.endsWith("/draft") ? draft : refine;
+            const result = await run(input, {
+              config: aiConfig,
+              signal: controller.signal,
+              fetchImpl: options.fetchImpl || fetch,
+            });
+            if (!res.destroyed) {
+              res.writeHead(200, { "Content-Type": mime[".json"] });
+              res.end(JSON.stringify(result));
+            }
+          } finally {
+            aiBusy = false;
+          }
+          return;
+        }
+        const spec = assertPresentation(input);
         const report = evaluate(spec);
         if (url.pathname === "/api/quality") {
           res.writeHead(200, { "Content-Type": mime[".json"] });
@@ -133,8 +177,10 @@ export function createServer() {
       });
       res.end(req.method === "HEAD" ? undefined : await readFile(target));
     } catch (error) {
+      if (res.destroyed) return;
       const status =
-        error.code === "ENOENT" || error.code === "ENOTDIR" ? 404 : 400;
+        error.status ||
+        (error.code === "ENOENT" || error.code === "ENOTDIR" ? 404 : 400);
       res.writeHead(status, { "Content-Type": mime[".json"] });
       res.end(
         JSON.stringify({

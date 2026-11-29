@@ -119,8 +119,8 @@ try {
   await page
     .getByRole("button", { name: "Save current as baseline", exact: true })
     .click();
-  assert.equal(await page.locator(".comparison-table tbody tr").count(), 5);
-  results.push("A baseline produces an inspectable five-rule comparison.");
+  assert.equal(await page.locator(".comparison-table tbody tr").count(), 8);
+  results.push("A baseline produces an inspectable eight-rule comparison.");
   await page
     .getByRole("button", { name: "Evidence library", exact: true })
     .click();

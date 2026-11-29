@@ -1,6 +1,6 @@
 {
   "name": "web-video-presentation",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "category": "Web Video / Presentation",
   "description": "Turn scripts, articles, lessons, product demos, and talks into web presentations. Includes the original React scaffold and a local PM Studio with shared scene content, editable PowerPoint and offline HTML export, evidence labels, and inspectable quality checks.",
   "homepage": "https://github.com/ConardLi/garden-skills/tree/main/skills/web-video-presentation",
