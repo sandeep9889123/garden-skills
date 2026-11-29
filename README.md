@@ -2,6 +2,11 @@
 
 # Garden Skills
 
+**PM Studio extension:** this fork adds a [local PM presentation workspace](./skills/web-video-presentation/studio/README.md)
+with editable PowerPoint and offline web export, evidence labels, and inspectable
+quality checks. It builds on ConardLi's original collection below. No measured
+output-quality improvement or user adoption is claimed by this implementation.
+
 **A curated collection of production-ready [Agent Skills](https://support.claude.com/en/articles/12512176-what-are-skills) for Claude Code, Cursor, Codex, and other AI coding agents.**
 
 <a id="skills-gallery"></a>

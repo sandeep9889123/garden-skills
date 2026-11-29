@@ -4,6 +4,24 @@
 
 [中文文档](./README.zh-CN.md) · [Back to collection root](../../README.md)
 
+## PM Studio extension
+
+This fork adds a local presentation editor for PMs. Author a product launch,
+stakeholder review, or feature walkthrough once, then export editable PowerPoint
+and an offline interactive web presentation. Keep speaker notes, evidence sources,
+assumptions, and targets together. Review inspectable rule checks and compare
+versions without confusing a rule score with measured AI output quality.
+
+```bash
+cd skills/web-video-presentation/studio
+npm ci
+npm start
+```
+
+Open the local address printed by the server. See [PM Studio](./studio/README.md)
+for authoring, export, testing, and limitations. The original cinematic workflow
+below remains available.
+
 ![Web Video Presentation Skill](../../dist/imgs/covers/web-video-presentation.webp)
 
 ---

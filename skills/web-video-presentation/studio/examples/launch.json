@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "title": "Signal · product launch",
+  "audience": "Product teams",
+  "objective": "Invite PMs into a small pilot to test whether a shared feedback view improves prioritization.",
+  "workflow": "launch",
+  "theme": "garden",
+  "sample": true,
+  "evidence": [
+    { "id": "problem", "label": "Problem hypothesis", "kind": "assumption", "source": "Fictional demonstration brief, not customer research", "text": "Feedback scattered across tickets, calls, and notes may make prioritization harder for PMs." },
+    { "id": "concept", "label": "Proposed experience", "kind": "assumption", "source": "Fictional demonstration concept", "text": "Signal would connect feedback, evidence, and prioritization in one shared workspace. The product is illustrative." },
+    { "id": "pilot", "label": "Pilot learning goal", "kind": "target", "source": "Proposed pilot plan, no results collected", "text": "Test time spent organizing feedback, traceability of decisions, and voluntary repeat use. These are evaluation goals, not measured improvements." }
+  ],
+  "slides": [
+    { "id": "opening", "layout": "cover", "eyebrow": "Introducing Signal", "title": "Good product decisions\nstart with a clearer signal.", "body": "A shared home for feedback, evidence, and the next meaningful move.", "bullets": [], "notes": "Introduce this as a fictional product concept. We are exploring a problem, not claiming proven customer demand.", "evidenceIds": ["concept"] },
+    { "id": "problem", "layout": "split", "eyebrow": "01 / The opportunity", "title": "Feedback is everywhere.\nThe context isn't.", "body": "When requests live in different places, the reasoning behind a priority can be difficult to reconstruct.", "bullets": ["Requests arrive without their original context.", "Repeated themes are hard to connect.", "The roadmap can lose its link to evidence."], "notes": "Describe the problem hypothesis. Ask the audience whether this matches their own workflow. Collect examples before treating it as validated.", "evidenceIds": ["problem"] },
+    { "id": "solution", "layout": "product", "eyebrow": "02 / The proposed experience", "title": "One view. A shared next step.", "body": "Bring the signal closer to the decision.", "bullets": ["Collect feedback with the original context.", "Connect themes to the people behind them.", "Make the reasoning behind a priority visible."], "notes": "Walk through the proposed experience. These cards describe planned behavior, not an existing customer-validated product.", "evidenceIds": ["concept"] },
+    { "id": "workflow", "layout": "steps", "eyebrow": "03 / How it could work", "title": "From scattered feedback\nto a traceable decision.", "body": "A simple loop the whole product team can follow.", "bullets": ["Capture the request and its source.", "Group related signals without losing detail.", "Record the decision, evidence, and open questions."], "notes": "Demonstrate these steps using a fictional request. Invite PMs to identify which step creates the most work today.", "evidenceIds": ["concept"] },
+    { "id": "evidence", "layout": "evidence", "eyebrow": "04 / What we need to learn", "title": "A pilot built around\nquestions worth answering.", "body": "No performance results yet. The pilot would test:", "bullets": ["Does organizing feedback take less time?", "Can a teammate trace a priority back to evidence?", "Do PMs return without a reminder?"], "notes": "Separate targets from results. Establish the current workflow baseline before collecting pilot measurements. Participation alone would not establish usefulness.", "evidenceIds": ["pilot"] },
+    { "id": "ask", "layout": "closing", "eyebrow": "05 / An invitation", "title": "Bring one real problem.\nHelp shape the next version.", "body": "A small pilot, a shared learning agenda, and an honest look at what works.", "bullets": [], "notes": "Ask for volunteers willing to bring a recurring feedback task. Agree on what success would mean for them and record reasons for declining.", "evidenceIds": ["pilot"] }
+  ]
+}
