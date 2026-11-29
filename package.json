@@ -21,7 +21,11 @@
     "pack:all": "node scripts/release/pack-skill.mjs --all",
     "readme:sync": "node scripts/release/update-readme.mjs",
     "readme:check": "node scripts/release/update-readme.mjs --check",
-    "test:release": "node --test scripts/release/test",
-    "validate": "npm run test:release && npm run list && npm run pack:all && npm run readme:check"
+    "test:release": "node --test scripts/release/test/*.test.mjs",
+    "validate": "npm run test:release && npm run list && npm run pack:all && npm run readme:check",
+    "pm:install": "npm ci --prefix skills/web-video-presentation/studio",
+    "pm:start": "npm start --prefix skills/web-video-presentation/studio",
+    "pm:test": "npm test --prefix skills/web-video-presentation/studio",
+    "pm:demo": "npm run demo --prefix skills/web-video-presentation/studio"
   }
 }

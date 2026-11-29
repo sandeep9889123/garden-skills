@@ -5,6 +5,42 @@ description: 把一篇文章或口播稿，做成"看起来像视频"的点击�
 
 # Web Video Presentation
 
+## PM presentations with editable slides and web output
+
+When the request is for product launches, stakeholder reviews, feature walkthroughs,
+editable PowerPoint, or both editable slides and interactive web output, read
+[`references/PM-STUDIO.md`](references/PM-STUDIO.md) and use `studio/`.
+Preserve the original workflow below for bespoke cinematic presentations and TTS.
+
+- Author one structured presentation specification, keeping sources, assumptions,
+  and targets distinct. Never invent customer results or performance improvements.
+- Use the product launch, stakeholder review, or feature walkthrough narrative.
+- Produce native editable PowerPoint text and an offline HTML presentation from
+  the same scene content. Preserve speaker notes and provenance in both formats.
+- Run the deterministic quality checks, repair blockers, then visually inspect both
+  outputs. A passing rule score does not establish factual accuracy or user preference.
+- Use `studio/cli.mjs compare` for transparent rule comparisons. Claim better AI
+  outputs only after controlled repeated trials and human review support the claim.
+
+Quick start from this skill directory:
+
+```bash
+cd studio
+npm ci
+npm start
+# Or produce both files from an authored spec:
+node cli.mjs build examples/launch.json --out output/launch
+```
+
+The included example is fictional. The studio supports optional user-configured
+AI drafting and single-scene proposals, a project library with version history, and
+local screenshots in both outputs. Review a proposal before applying it. Claim
+mappings and source-quote checks improve traceability while semantic support stays
+unreviewed. Keep user material private unless the user authorizes sending it.
+The copy/import authoring prompt remains available without a model connection.
+
+---
+
 把一篇文章或口播稿，一步步做成可录屏的"伪装成视频的网页"，可选合成
 口播音频。产出物 = Vite + React + TS 项目 + 按章节切分的音频。
 

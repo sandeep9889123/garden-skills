@@ -29,6 +29,24 @@ permissions:
   contents: read
 
 jobs:
+  pm-studio:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/web-video-presentation/studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: skills/web-video-presentation/studio/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - run: npm run demo
+
   validate:
     runs-on: ubuntu-latest
     steps:
@@ -45,5 +63,15 @@ jobs:
         with:
           node-version: "20"
 
+      # New forks have no tags or releases. Keep validating inherited download
+      # links against their actual publisher, rather than inventing fork URLs.
+      # Set the repository variable when this fork publishes its own releases.
+      - name: Fetch published release tags
+        env:
+          RELEASE_DOWNLOAD_REPOSITORY: ${{ vars.RELEASE_DOWNLOAD_REPOSITORY || 'ConardLi/garden-skills' }}
+        run: git fetch --tags "https://github.com/${RELEASE_DOWNLOAD_REPOSITORY}.git"
+
       - name: Validate manifests, smoke-pack, and verify README sync
+        env:
+          GITHUB_REPOSITORY: ${{ vars.RELEASE_DOWNLOAD_REPOSITORY || 'ConardLi/garden-skills' }}
         run: npm run validate

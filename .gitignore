@@ -32,3 +32,7 @@ garden-gpt-image-2/
 temp/
 # motion-showreel downloaded sample packs
 skills/motion-showreel/scripts/samples/
+
+# PM Studio generated exports and browser test artifacts
+skills/web-video-presentation/studio/output/
+skills/web-video-presentation/studio/test-results/

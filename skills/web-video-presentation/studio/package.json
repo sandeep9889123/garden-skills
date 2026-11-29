@@ -1,0 +1,25 @@
+{
+  "name": "garden-pm-studio",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first PM presentation editor, editable PowerPoint exporter, and inspectable quality checks.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node test/browser.mjs && node test/browser-workflows.mjs",
+    "demo": "node cli.mjs build examples/launch.json --out output/launch",
+    "quality": "node cli.mjs check examples/launch.json",
+    "benchmark:plan": "node benchmark.mjs"
+  },
+  "dependencies": {
+    "pptxgenjs": "4.0.1"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
